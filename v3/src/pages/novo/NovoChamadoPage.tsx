@@ -13,25 +13,13 @@ import { DataTable, type DataTableColumn } from '@/components/shared/DataTable';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ComprovanteAberturaModal } from '@/components/shared/ComprovanteAberturaModal';
 import { useChamados, useCriarChamado, useProximoNumero } from '@/hooks/useChamados';
+import { useCategoriasChamado } from '@/hooks/useCategoriasChamado';
 import { useSessionStore } from '@/store/session';
 import { useNovoChamadoPrefill } from '@/store/novoChamadoPrefill';
 import { cn } from '@/utils/cn';
 import { codigoEquipDoChamado, fmtDateHora, formatDataBR, maiorNumeroChamado } from '@/utils/chamado-helpers';
 import type { EquipamentoEstatico } from '@/types/equipamento';
 import type { Chamado, Prioridade } from '@/types/chamado';
-
-const CATEGORIAS = [
-  'Manutenção Corretiva',
-  'Manutenção Preventiva',
-  'Instalação',
-  'Configuração',
-  'Conectividade',
-  'GPS / Rastreamento',
-  'Software',
-  'Hardware',
-  'Elétrica',
-  'Outro',
-];
 
 const PRIORIDADES: { key: Prioridade; label: string; cls: string }[] = [
   { key: 'Baixa', label: '🟢 Baixa', cls: 'border-success text-success' },
@@ -59,6 +47,7 @@ export function NovoChamadoPage() {
   const { data: todos } = useChamados();
   const proximoNumero = useProximoNumero();
   const criar = useCriarChamado();
+  const { categorias } = useCategoriasChamado();
 
   const [solicitante, setSolicitante] = useState(usuario?.nome || '');
   const [data, setData] = useState(new Date().toISOString().slice(0, 10));
@@ -240,7 +229,7 @@ export function NovoChamadoPage() {
             <Select value={categoria || undefined} onValueChange={setCategoria}>
               <SelectTrigger id="novo-categoria"><SelectValue placeholder="Selecione a categoria…" /></SelectTrigger>
               <SelectContent>
-                {CATEGORIAS.map((c) => (
+                {categorias.map((c) => (
                   <SelectItem key={c} value={c}>{c}</SelectItem>
                 ))}
               </SelectContent>

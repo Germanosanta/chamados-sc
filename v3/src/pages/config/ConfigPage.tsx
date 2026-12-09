@@ -1,12 +1,93 @@
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { Bell, Info, Moon, Sun, Download } from 'lucide-react';
+import { Bell, Info, Moon, Sun, Download, Tags } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useThemeStore } from '@/store/theme';
+import { useSessionStore } from '@/store/session';
 import { useChamados } from '@/hooks/useChamados';
+import { useCategoriasChamado, useSalvarCategoriasChamado } from '@/hooks/useCategoriasChamado';
 import { useCadastroEquipamentos } from '@/hooks/useEquipamentos';
+import { audit } from '@/services/firebase/audit';
 import { downloadCSV } from '@/utils/csv';
+import { motivoErro } from '@/utils/erros';
+
+/** Categorias que aparecem no formulário de Novo Chamado. Remover uma
+ * não altera chamados já abertos com ela. */
+function CategoriasChamadoCard() {
+  const usuario = useSessionStore((s) => s.usuario);
+  const podeConfigurar = useSessionStore((s) => s.temPermissao('p_config'));
+  const { categorias, carregando } = useCategoriasChamado();
+  const salvar = useSalvarCategoriasChamado();
+  const [nova, setNova] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const novaLimpa = nova.trim();
+  const repetida = categorias.some((c) => c.toLowerCase() === novaLimpa.toLowerCase());
+
+  async function gravar(lista: string[], detalhe: string, sucesso: string) {
+    setSalvando(true);
+    try {
+      await salvar(lista);
+      toast(sucesso);
+      try {
+        await audit('config', detalhe, usuario);
+      } catch {
+        // a lista já foi salva; falha só no registro de auditoria não desfaz nada.
+      }
+      return true;
+    } catch (erro) {
+      toast.error(`Não foi possível salvar. Detalhe: ${motivoErro(erro)}`);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Card className="sm:col-span-2">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base"><Tags className="h-4 w-4" /> Categorias de chamado</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <ul className="flex flex-wrap gap-1.5">
+          {categorias.map((c) => (
+            <li key={c} className="flex items-center gap-1 rounded-sm border border-border bg-surface py-1 pl-2.5 pr-1 text-sm">
+              {c}
+              {podeConfigurar && categorias.length > 1 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-1.5 text-xs"
+                  aria-label={`Remover categoria ${c}`}
+                  disabled={salvando || carregando}
+                  onClick={() => gravar(categorias.filter((x) => x !== c), `Categoria de chamado removida: ${c}`, 'Categoria removida.')}
+                >
+                  ✕
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {podeConfigurar && (
+          <form
+            className="flex flex-col gap-2 sm:flex-row"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!novaLimpa || repetida) return;
+              if (await gravar([...categorias, novaLimpa], `Categoria de chamado adicionada: ${novaLimpa}`, 'Categoria adicionada.')) setNova('');
+            }}
+          >
+            <Input value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nova categoria" aria-label="Nova categoria" maxLength={60} />
+            <Button type="submit" disabled={salvando || carregando || !novaLimpa || repetida}>Adicionar</Button>
+          </form>
+        )}
+        <p className="text-xs text-subtle">Aparecem no formulário de Novo Chamado. Remover uma categoria não altera chamados já abertos com ela.</p>
+      </CardContent>
+    </Card>
+  );
+}
 
 /**
  * Configurações — portado de renderConfig() (config/index.js), adaptado
@@ -79,6 +160,8 @@ export function ConfigPage() {
           <Button size="sm" variant="ghost" onClick={exportarChamadosCSV}>Exportar chamados (CSV)</Button>
         </CardContent>
       </Card>
+
+      <CategoriasChamadoCard />
 
       <Card className="sm:col-span-2">
         <CardHeader>
