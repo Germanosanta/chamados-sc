@@ -1,0 +1,15 @@
+{
+  "lote": "lote-chamados-sinal4g-2026-12-09",
+  "_origem": "Pedido da operação em 09/12/2026: instalação de antena e chip TIM (Sinal 4G) em 4 tratores do Cacau.",
+  "categoria": "Sinal 4G",
+  "bucket": "Solinftec KRT",
+  "cultura": "Cacau",
+  "prioridade": "Média",
+  "texto": "Fazer instalação da antena e chip TIM",
+  "itens": [
+    { "equipamento": "9100274" },
+    { "equipamento": "9100275" },
+    { "equipamento": "9100276" },
+    { "equipamento": "8110019" }
+  ]
+}
