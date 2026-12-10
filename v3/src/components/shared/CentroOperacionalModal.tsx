@@ -11,6 +11,7 @@ import { Timeline } from './Timeline';
 import { PhotoGallery } from './PhotoGallery';
 import { ChecklistDialog } from './ChecklistDialog';
 import { VincularFrotaButton } from './VincularFrotaButton';
+import { EditarChamadoDialog } from './EditarChamadoDialog';
 import { RelatorioAtendimentoModal } from './RelatorioAtendimentoModal';
 import { useDetalheStore } from '@/store/detalhe';
 import { useSessionStore } from '@/store/session';
@@ -164,11 +165,14 @@ export function CentroOperacionalModal() {
                     )}
                   </div>
                   {chamado.desc && <p className="rounded-sm bg-muted p-2.5 text-sm text-muted-foreground">{chamado.desc}</p>}
-                  {fechado && (
-                    <Button size="sm" variant="ghost" className="w-fit" onClick={() => setRelatorioOpen(true)}>
-                      📄 Ver relatório de atendimento
-                    </Button>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {podeEditar && <EditarChamadoDialog key={chamado.num} chamado={chamado} />}
+                    {fechado && (
+                      <Button size="sm" variant="ghost" className="w-fit" onClick={() => setRelatorioOpen(true)}>
+                        📄 Ver relatório de atendimento
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Bloco 2 — Ações rápidas */}

@@ -17,23 +17,10 @@ import { useCategoriasChamado } from '@/hooks/useCategoriasChamado';
 import { useSessionStore } from '@/store/session';
 import { useNovoChamadoPrefill } from '@/store/novoChamadoPrefill';
 import { cn } from '@/utils/cn';
+import { BUCKETS, PRIORIDADES } from '@/utils/chamado-opcoes';
 import { codigoEquipDoChamado, fmtDateHora, formatDataBR, maiorNumeroChamado } from '@/utils/chamado-helpers';
 import type { EquipamentoEstatico } from '@/types/equipamento';
 import type { Chamado, Prioridade } from '@/types/chamado';
-
-const PRIORIDADES: { key: Prioridade; label: string; cls: string }[] = [
-  { key: 'Baixa', label: '🟢 Baixa', cls: 'border-success text-success' },
-  { key: 'Média', label: '🟡 Média', cls: 'border-warning text-warning' },
-  { key: 'Alta', label: '🔴 Alta', cls: 'border-destructive text-destructive' },
-  { key: 'Urgente', label: '⚡ Urgente', cls: 'border-purple text-purple' },
-];
-
-const BUCKETS = [
-  { key: 'Solinftec KRT', icon: '🛰️', label: 'Solinftec KRT', sub: 'Karitel' },
-  { key: 'Solinftec RDM', icon: '🛰️', label: 'Solinftec RDM', sub: 'Rio do Meio' },
-  { key: 'Rádio', icon: '📻', label: 'Rádio', sub: 'Comunicação' },
-  { key: 'John Deere', icon: '🚜', label: 'John Deere', sub: 'Suporte JD' },
-];
 
 /** Novo Chamado — formulário completo em 7 blocos, portado 1:1 de
  * submitChamado() (chamados/index.js): mesmos 4 campos obrigatórios

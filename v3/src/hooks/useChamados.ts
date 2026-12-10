@@ -191,6 +191,65 @@ export function useVincularFrota() {
   );
 }
 
+/** Campos que o botão "Editar chamado" (EditarChamadoDialog) pode alterar. */
+export type EdicaoChamado = Pick<Chamado, 'categoria' | 'prior' | 'bucket' | 'cultura' | 'solicitante' | 'desc'> & {
+  equip?: EquipamentoEstatico | null;
+};
+
+/**
+ * Edição dos dados de abertura de um chamado (exige p_editar, checado na
+ * UI e nas regras do Firestore). Grava só os campos que mudaram, nunca
+ * status/responsável/encerramento (esses têm fluxo próprio), e registra
+ * na auditoria (tipo "editou") o antes → depois de cada campo.
+ */
+export function useEditarChamado() {
+  const { mutateAsync } = useChamadoPatch();
+  const usuario = useSessionStore((s) => s.usuario);
+  return useCallback(
+    async (chamadoBase: Chamado, edicao: EdicaoChamado) => {
+      const patch: Partial<Chamado> = {};
+      const mudancas: string[] = [];
+      const campos: [keyof Omit<EdicaoChamado, 'equip'>, string][] = [
+        ['categoria', 'Categoria'],
+        ['prior', 'Prioridade'],
+        ['bucket', 'Fazenda/Sistema'],
+        ['cultura', 'Cultura'],
+        ['solicitante', 'Solicitante'],
+        ['desc', 'Descrição'],
+      ];
+      for (const [campo, rotulo] of campos) {
+        const antes = (chamadoBase[campo] ?? '') as string;
+        const depois = (edicao[campo] ?? '') as string;
+        if (antes !== depois) {
+          Object.assign(patch, { [campo]: depois });
+          mudancas.push(campo === 'desc' ? rotulo : `${rotulo}: ${antes || '—'} → ${depois || '—'}`);
+        }
+      }
+      const equip = edicao.equip;
+      if (equip && equip.c !== chamadoBase.equipCodigo) {
+        Object.assign(patch, {
+          titulo: equip.e || `${equip.c} ${equip.d}`,
+          equipCodigo: equip.c,
+          equipModelo: equip.m,
+          equipGrupo: equip.g,
+          equipStatus: equip.s,
+        });
+        mudancas.push(`Equipamento: ${chamadoBase.equipCodigo || '—'} → ${equip.c}`);
+      }
+      if (!mudancas.length) return false;
+      await mutateAsync({ chamadoBase, patch });
+      try {
+        await audit('editou', `Chamado ${chamadoBase.num} editado — ${mudancas.join('; ')}`, usuario, chamadoBase.num);
+      } catch (erro) {
+        // eslint-disable-next-line no-console -- a edição já foi salva; falha só na auditoria não desfaz nada.
+        console.error('[useEditarChamado] falha ao registrar auditoria', chamadoBase.num, erro);
+      }
+      return true;
+    },
+    [mutateAsync, usuario],
+  );
+}
+
 /** Transição simples de status (Kanban) — as duas transições que exigem
  * checklist de encerramento não passam por aqui (ver KanbanBoard). */
 export function useAlterarStatusChamado() {
